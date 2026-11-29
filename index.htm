@@ -141,9 +141,21 @@
           </div>
         </div>
 
-        <div class="border-t border-slate-100 pt-3 flex items-center gap-2">
-          <span class="text-xs font-bold text-slate-700 whitespace-nowrap"><i class="fa-solid fa-school text-teal-600 mr-1"></i> ជ្រើសរើសថ្នាក់៖</span>
-          <div id="class-buttons-container" class="flex flex-wrap items-center gap-1.5 overflow-x-auto py-1"></div>
+        <div class="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 overflow-x-auto">
+            <span class="text-xs font-bold text-slate-700 whitespace-nowrap"><i class="fa-solid fa-school text-teal-600 mr-1"></i> ជ្រើសរើសថ្នាក់៖</span>
+            <div id="class-buttons-container" class="flex flex-wrap items-center gap-1.5 py-1"></div>
+          </div>
+
+          <!-- ប៊ូតុងបន្ថែម និងលុបថ្នាក់ (បង្ហាញតែពេល Admin Login) -->
+          <div class="flex items-center gap-1.5">
+            <button id="btn-add-class" onclick="openAddClassModal()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow hidden whitespace-nowrap">
+              <i class="fa-solid fa-plus"></i> បន្ថែមថ្នាក់
+            </button>
+            <button id="btn-delete-class" onclick="deleteCurrentClass()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow hidden whitespace-nowrap">
+              <i class="fa-solid fa-trash-can"></i> លុបថ្នាក់
+            </button>
+          </div>
         </div>
       </div>
 
@@ -311,6 +323,33 @@
     </section>
 
   </main>
+
+  <!-- MODAL: ADD NEW CLASS -->
+  <div id="addClassModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
+      <div class="bg-teal-800 text-white px-5 py-4 flex justify-between items-center">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-school text-amber-300"></i> បន្ថែមថ្នាក់រៀនថ្មី
+        </h3>
+        <button onclick="closeAddClassModal()" class="text-teal-200 hover:text-white text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ឈ្មោះថ្នាក់ថ្មី (ឧ. 7C, 12B, 1C) *</label>
+          <input type="text" id="inputNewClassName" placeholder="វាយបញ្ចូលឈ្មោះថ្នាក់..." class="w-full text-sm p-2.5 border border-slate-300 rounded-lg font-bold text-slate-800 uppercase focus:ring-2 focus:ring-teal-500">
+          <p class="text-[11px] text-slate-500 mt-1">ប្រព័ន្ធនឹងចាត់ថ្នាក់ទៅតាមកម្រិត (១-៦, ៧-៨, ៩-១០, ១១-១២) ដោយស្វ័យប្រវត្តិ។</p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t">
+          <button onclick="closeAddClassModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-lg">បោះបង់</button>
+          <button onclick="saveNewClass()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-lg shadow">រក្សាទុកថ្នាក់</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: TIME SLOTS SETTINGS -->
   <div id="timeSettingModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
@@ -538,7 +577,7 @@
     // ==========================================
     // ២. ប្រព័ន្ធគ្រប់គ្រងសិទ្ធិ ADMIN (PIN)
     // ==========================================
-    const ADMIN_PIN = "1234"; // លោកគ្រូអាចផ្លាស់ប្តូរលេខកូដសម្ងាត់នេះបាន
+    const ADMIN_PIN = "1234";
     let isAdmin = false;
 
     function toggleAdminMode() {
@@ -580,7 +619,9 @@
         document.getElementById('btn-reset-data'),
         document.getElementById('btn-upload-excel'),
         document.getElementById('btn-add-teacher'),
-        document.getElementById('btn-add-teacher-tab')
+        document.getElementById('btn-add-teacher-tab'),
+        document.getElementById('btn-add-class'),
+        document.getElementById('btn-delete-class')
       ];
 
       adminElements.forEach(el => {
@@ -794,9 +835,8 @@
     }
 
     function refreshAllUI() {
-      const hasPrimary = (appData.classes || []).some(c => getGradeGroupFromClass(c) === '1-6');
-      if (!hasPrimary) {
-        appData.classes = Array.from(new Set([...DEFAULT_CLASSES, ...(appData.classes || [])]));
+      if (!appData.classes || appData.classes.length === 0) {
+        appData.classes = [...DEFAULT_CLASSES];
       }
 
       appData.teachers = (appData.teachers || []).filter(t => !isInvalidTeacherName(t));
@@ -901,6 +941,90 @@
       });
 
       renderClassTimetable();
+    }
+
+    // ==========================================
+    // មុខងារបន្ថែម និងលុបថ្នាក់រៀន
+    // ==========================================
+    function openAddClassModal() {
+      if (!isAdmin) {
+        showToast("មានតែ Admin ទើបអាចបន្ថែមថ្នាក់បាន!", true);
+        return;
+      }
+      document.getElementById('inputNewClassName').value = '';
+      document.getElementById('addClassModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('inputNewClassName').focus(), 100);
+    }
+
+    function closeAddClassModal() {
+      document.getElementById('addClassModal').classList.add('hidden');
+    }
+
+    async function saveNewClass() {
+      const rawName = document.getElementById('inputNewClassName').value.trim().toUpperCase();
+      if (!rawName) {
+        alert("សូមបញ្ចូលឈ្មោះថ្នាក់!");
+        return;
+      }
+
+      if (!appData.classes) appData.classes = [];
+
+      if (appData.classes.includes(rawName)) {
+        alert(`ថ្នាក់ "${rawName}" មាននៅក្នុងប្រព័ន្ធរួចហើយ!`);
+        return;
+      }
+
+      appData.classes.push(rawName);
+      appData.classes.sort((a, b) => {
+        const numA = extractGradeNum(a);
+        const numB = extractGradeNum(b);
+        if (numA !== numB) return numA - numB;
+        return a.localeCompare(b);
+      });
+
+      const grp = getGradeGroupFromClass(rawName);
+      currentGradeFilter = grp === 'OTHER' ? 'ALL' : grp;
+      currentSelectedClass = rawName;
+
+      closeAddClassModal();
+      await saveAllToFirestore();
+      showToast(`បានបន្ថែមថ្នាក់ "${rawName}" ទៅ Server ដោយជោគជ័យ!`);
+    }
+
+    async function deleteCurrentClass() {
+      if (!isAdmin) {
+        showToast("មានតែ Admin ទើបអាចលុបថ្នាក់បាន!", true);
+        return;
+      }
+
+      const targetClass = currentSelectedClass;
+      if (!targetClass) {
+        alert("មិនមានថ្នាក់សម្រាប់លុបទេ!");
+        return;
+      }
+
+      if (!appData.classes || appData.classes.length <= 1) {
+        alert("មិនអាចលុបថ្នាក់ចុងក្រោយនេះបានទេ! ប្រព័ន្ធត្រូវការយ៉ាងតិច ១ ថ្នាក់។");
+        return;
+      }
+
+      const confirmMsg = `តើលោកគ្រូពិតជាចង់លុប "ថ្នាក់ ${targetClass}" ចេញពីប្រព័ន្ធមែនទេ?\n\n⚠️ ព្រមាន៖ រាល់ទិន្នន័យម៉ោងសិក្សាទាំងអស់របស់ថ្នាក់ ${targetClass} នឹងត្រូវលុបចោលទាំងស្រុង!`;
+      if (!confirm(confirmMsg)) return;
+
+      appData.classes = appData.classes.filter(c => c !== targetClass);
+      appData.records = (appData.records || []).filter(r => r.class !== targetClass);
+
+      const sameGroupClasses = appData.classes.filter(c => getGradeGroupFromClass(c) === currentGradeFilter);
+      if (sameGroupClasses.length > 0) {
+        currentSelectedClass = sameGroupClasses[0];
+      } else {
+        currentSelectedClass = appData.classes[0];
+        const nextGrp = getGradeGroupFromClass(currentSelectedClass);
+        currentGradeFilter = nextGrp === 'OTHER' ? 'ALL' : nextGrp;
+      }
+
+      await saveAllToFirestore();
+      showToast(`បានលុបថ្នាក់ "${targetClass}" និងកាលវិភាគពាក់ព័ន្ធរួចរាល់!`);
     }
 
     function renderClassTimetable() {
@@ -1652,6 +1776,15 @@
       });
 
       const subjects = subsRaw ? subsRaw.split(',').map(s => s.trim()).filter(s => s) : [];
+
+      if (isEditingExistingTeacher && originalEditingTeacherName && originalEditingTeacherName !== newName) {
+        appData.teachers = appData.teachers.filter(t => t !== originalEditingTeacherName);
+        delete teacherSubjectsMap[originalEditingTeacherName];
+        delete teacherGradesMap[originalEditingTeacherName];
+        (appData.records || []).forEach(r => {
+          if (r.teacher === originalEditingTeacherName) r.teacher = newName;
+        });
+      }
 
       if (!appData.teachers.includes(newName)) {
         appData.teachers.push(newName);
