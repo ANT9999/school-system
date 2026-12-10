@@ -54,7 +54,7 @@
           <span id="admin-status-text">Admin Login</span>
         </button>
 
-        <!-- ប៊ូតុងកែម៉ោងសិក្សា (បង្ហាញជាប់ជានិច្ច ងាយស្រួលចុច) -->
+        <!-- ប៊ូតុងកែម៉ោងសិក្សា -->
         <button id="btn-time-setting" onclick="openTimeSettingModal()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow">
           <i class="fa-solid fa-clock"></i> កែសម្រួលម៉ោង
         </button>
@@ -362,7 +362,7 @@
     <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200">
       <div class="bg-indigo-900 text-white px-5 py-4 flex justify-between items-center">
         <h3 class="font-bold text-base flex items-center gap-2">
-          <i class="fa-solid fa-clock text-amber-400"></i> កំណត់ម៉ោងសិក្សា និងម៉ោងសម្រាក
+          <i class="fa-solid fa-clock text-amber-400"></i> កំណត់ម៉ោងសិក្សា និងម៉ោងចេញលេង
         </h3>
         <button onclick="closeTimeSettingModal()" class="text-indigo-200 hover:text-white text-lg">
           <i class="fa-solid fa-xmark"></i>
@@ -373,8 +373,8 @@
         <div class="flex items-center justify-between gap-3 bg-slate-50 p-2.5 rounded-lg border">
           <span class="text-xs font-bold text-slate-700">ជ្រើសរើសកម្រិតកែម៉ោង៖</span>
           <select id="time-setting-level-select" onchange="loadLevelTimeInputs()" class="text-xs p-1.5 border rounded-md font-bold text-indigo-700 bg-white">
-            <option value="PRIMARY">កម្រិតបឋមសិក្សា (ថ្នាក់ ១-៦)</option>
-            <option value="SECONDARY" selected>កម្រិតមធ្យមសិក្សា (ថ្នាក់ ៧-១២)</option>
+            <option value="PRIMARY">កម្រិតបឋមសិក្សា (ថ្នាក់ ១-៦ • ចេញលេង ៤ដង)</option>
+            <option value="SECONDARY" selected>កម្រិតមធ្យមសិក្សា (ថ្នាក់ ៧-១២ • ចេញលេង ២ដង)</option>
           </select>
         </div>
 
@@ -385,9 +385,9 @@
           <div id="morning-time-inputs" class="space-y-2"></div>
         </div>
 
-        <div class="border border-slate-200 bg-slate-50 rounded-xl p-3 space-y-2">
-          <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1">
-            <i class="fa-solid fa-utensils text-emerald-600"></i> ម៉ោងចេញលេង និងសម្រាកថ្ងៃត្រង់ (Breaks)
+        <div class="border border-emerald-200 bg-emerald-50/30 rounded-xl p-3 space-y-2">
+          <h4 class="text-xs font-bold text-emerald-800 flex items-center gap-1">
+            <i class="fa-solid fa-bell text-emerald-600"></i> ម៉ោងចេញលេង និងសម្រាកថ្ងៃត្រង់ (Breaks)
           </h4>
           <div id="break-time-inputs" class="space-y-2"></div>
         </div>
@@ -649,7 +649,7 @@
     }
 
     // ==========================================
-    // ៣. ម៉ោងសិក្សាស្តង់ដារថ្មី (មធ្យម ៧-១២ & បឋម ១-៦)
+    // ៣. ម៉ោងសិក្សាស្តង់ដារ (មធ្យម ៧-១២ & បឋម ១-៦ ចេញលេង ៤ដង)
     // ==========================================
     const DEFAULT_SECONDARY_MORNING = [
       { num: "១", time: "07:30 - 08:20", label: "ម៉ោងទី ១ (ព្រឹក)" },
@@ -669,20 +669,48 @@
       afternoonRecess: "14:35 - 14:50"
     };
 
+    // ថ្នាក់បឋម (១-៦) មានម៉ោងចេញលេង ៤ ដង (ព្រឹក ២ដង និង រសៀល ២ដង)
     const DEFAULT_PRIMARY_MORNING = [
       { num: "១", time: "07:00 - 07:45", label: "ម៉ោងទី ១ (ព្រឹក)" },
-      { num: "២", time: "07:45 - 08:30", label: "ម៉ោងទី ២ (ព្រឹក)" },
+      { num: "២", time: "08:00 - 08:45", label: "ម៉ោងទី ២ (ព្រឹក)" },
       { num: "៣", time: "09:00 - 09:45", label: "ម៉ោងទី ៣ (ព្រឹក)" },
     ];
     const DEFAULT_PRIMARY_AFTERNOON = [
-      { num: "១", time: "13:30 - 14:15", label: "ម៉ោងទី ១ (រសៀល)" },
-      { num: "២", time: "14:15 - 15:00", label: "ម៉ោងទី ២ (រសៀល)" },
-      { num: "៣", time: "15:15 - 16:00", label: "ម៉ោងទី ៣ (រសៀល)" },
+      { num: "១", time: "13:00 - 13:45", label: "ម៉ោងទី ១ (រសៀល)" },
+      { num: "២", time: "14:00 - 14:45", label: "ម៉ោងទី ២ (រសៀល)" },
+      { num: "៣", time: "15:00 - 15:45", label: "ម៉ោងទី ៣ (រសៀល)" },
     ];
     const DEFAULT_PRIMARY_BREAKS = {
-      morningRecess: "08:30 - 09:00",
-      lunchBreak: "11:00 - 13:30",
-      afternoonRecess: "15:00 - 15:15"
+      morningRecess1: "07:45 - 08:00",
+      morningRecess2: "08:45 - 09:00",
+      lunchBreak: "11:00 - 13:00",
+      afternoonRecess1: "13:45 - 14:00",
+      afternoonRecess2: "14:45 - 15:00"
+    };
+
+    // តារាងបម្លែងម៉ោងចាស់ទៅម៉ោងថ្មី ដើម្បីការពារកុំឱ្យបាត់ទិន្នន័យចាស់ក្នុង Firebase
+    const LEGACY_SECONDARY_TIME_MAP = {
+      "8:20-9:10": "08:20 - 09:05",
+      "9:30-10:20": "09:20 - 10:10",
+      "10:20-11:10": "10:10 - 11:00",
+      "1:30-2:30": "13:00 - 13:50",
+      "13:30-14:30": "13:00 - 13:50",
+      "2:30-3:30": "13:50 - 14:35",
+      "14:30-15:30": "13:50 - 14:35",
+      "3:30-4:30": "14:50 - 15:40",
+      "15:30-16:30": "14:50 - 15:40",
+      "4:30-5:30": "15:40 - 16:30",
+      "16:30-17:30": "15:40 - 16:30"
+    };
+
+    const LEGACY_PRIMARY_TIME_MAP = {
+      "7:45-8:30": "08:00 - 08:45",
+      "1:30-2:15": "13:00 - 13:45",
+      "13:30-14:15": "13:00 - 13:45",
+      "2:15-3:00": "14:00 - 14:45",
+      "14:15-15:00": "14:00 - 14:45",
+      "3:15-4:00": "15:00 - 15:45",
+      "15:15-16:00": "15:00 - 15:45"
     };
 
     const DAYS = ["ចន្ទ", "អង្គារ", "ពុធ", "ព្រហស្បតិ៍", "សុក្រ"];
@@ -803,6 +831,43 @@
       listenToFirestoreChanges();
     });
 
+    // ==========================================
+    // បម្លែងទិន្នន័យម៉ោងចាស់ឱ្យត្រូវនឹងម៉ោងថ្មី (Auto-Migrate)
+    // ==========================================
+    function migrateLegacyTimesIfNeeded() {
+      let changed = false;
+
+      // ១. បម្លែងម៉ោងក្នុង Records ចាស់
+      (appData.records || []).forEach(r => {
+        const cleaned = cleanTimeStr(r.time);
+        const isPrimary = getGradeGroupFromClass(r.class) === '1-6';
+        if (isPrimary && LEGACY_PRIMARY_TIME_MAP[cleaned]) {
+          r.time = LEGACY_PRIMARY_TIME_MAP[cleaned];
+          changed = true;
+        } else if (!isPrimary && LEGACY_SECONDARY_TIME_MAP[cleaned]) {
+          r.time = LEGACY_SECONDARY_TIME_MAP[cleaned];
+          changed = true;
+        }
+      });
+
+      // ២. អាប់ដេត timeConfig ប្រសិនបើក្នុង Firebase នៅជាម៉ោងចាស់
+      if (timeConfig.secondary && timeConfig.secondary.morning[1] && cleanTimeStr(timeConfig.secondary.morning[1].time) === "8:20-9:10") {
+        timeConfig.secondary.morning = JSON.parse(JSON.stringify(DEFAULT_SECONDARY_MORNING));
+        timeConfig.secondary.afternoon = JSON.parse(JSON.stringify(DEFAULT_SECONDARY_AFTERNOON));
+        timeConfig.secondary.breaks = { ...DEFAULT_SECONDARY_BREAKS };
+        changed = true;
+      }
+
+      if (timeConfig.primary && (!timeConfig.primary.breaks || !timeConfig.primary.breaks.morningRecess1)) {
+        timeConfig.primary.morning = JSON.parse(JSON.stringify(DEFAULT_PRIMARY_MORNING));
+        timeConfig.primary.afternoon = JSON.parse(JSON.stringify(DEFAULT_PRIMARY_AFTERNOON));
+        timeConfig.primary.breaks = { ...DEFAULT_PRIMARY_BREAKS };
+        changed = true;
+      }
+
+      return changed;
+    }
+
     function listenToFirestoreChanges() {
       const statusBadge = document.getElementById('sync-status-badge');
       
@@ -817,6 +882,12 @@
           }
           if (data.teacherSubjectsMap) teacherSubjectsMap = data.teacherSubjectsMap;
           if (data.teacherGradesMap) teacherGradesMap = data.teacherGradesMap;
+
+          // ភ្ជាប់ទិន្នន័យចាស់មកម៉ោងថ្មីដោយស្វ័យប្រវត្តិ
+          const didMigrate = migrateLegacyTimesIfNeeded();
+          if (didMigrate) {
+            saveAllToFirestore();
+          }
           
           if (statusBadge) {
             statusBadge.className = "text-xs bg-emerald-500 text-white px-2 py-0.5 rounded-full font-normal flex items-center gap-1";
@@ -1061,17 +1132,28 @@
     }
 
     // ==========================================
-    // បង្ហាញកាលវិភាគតាមថ្នាក់ (រួមបញ្ចូលជួរចេញលេង & សម្រាក)
+    // បង្ហាញកាលវិភាគតាមថ្នាក់ (បឋមចេញលេង ៤ដង • មធ្យមចេញលេង ២ដង)
     // ==========================================
     function renderClassTimetable() {
       const cName = currentSelectedClass;
       document.getElementById('class-view-name').innerText = 'កាលវិភាគ ថ្នាក់ ' + cName;
 
+      const isPrimary = getGradeGroupFromClass(cName) === '1-6';
       const currentSlots = getTimeSlotsForClass(cName);
-      const breaks = currentSlots.breaks || DEFAULT_SECONDARY_BREAKS;
+      const breaks = currentSlots.breaks || (isPrimary ? DEFAULT_PRIMARY_BREAKS : DEFAULT_SECONDARY_BREAKS);
       const cRecords = (appData.records || []).filter(r => r.class === cName);
       const tbody = document.getElementById('class-timetable-body');
       tbody.innerHTML = '';
+
+      const addBreakRow = (text, isLunch = false) => {
+        const tr = document.createElement('tr');
+        tr.className = isLunch
+          ? "bg-slate-200/80 text-slate-700 text-[11px] font-bold border-y border-slate-300"
+          : "bg-emerald-50/80 text-emerald-700 text-[11px] font-semibold border-y border-emerald-200";
+        const icon = isLunch ? "fa-utensils text-slate-500" : "fa-bell text-emerald-500";
+        tr.innerHTML = `<td colspan="6" class="py-1 text-center"><i class="fa-solid ${icon} mr-1"></i> ${text}</td>`;
+        tbody.appendChild(tr);
+      };
 
       // ក្បាលវេនពេលព្រឹក
       const morningHeader = document.createElement('tr');
@@ -1081,20 +1163,18 @@
 
       currentSlots.morning.forEach((slot, idx) => {
         appendClassSlotRow(tbody, cName, slot, cRecords);
-        // បង្ហាញម៉ោងចេញលេងពេលព្រឹក បន្ទាប់ពីម៉ោងទី ២
-        if (idx === 1 && breaks.morningRecess) {
-          const recessRow = document.createElement('tr');
-          recessRow.className = "bg-emerald-50/80 text-emerald-700 text-[11px] font-semibold border-y border-emerald-200";
-          recessRow.innerHTML = `<td colspan="6" class="py-1 text-center"><i class="fa-solid fa-bell text-emerald-500 mr-1"></i> ចេញលេងពេលព្រឹក (${breaks.morningRecess})</td>`;
-          tbody.appendChild(recessRow);
+        if (isPrimary) {
+          // ថ្នាក់បឋម៖ ចេញលេង ២ ដងពេលព្រឹក (ក្រោយម៉ោងទី ១ និង ក្រោយម៉ោងទី ២)
+          if (idx === 0 && breaks.morningRecess1) addBreakRow(`ចេញលេងលើកទី ១ (${breaks.morningRecess1})`);
+          if (idx === 1 && breaks.morningRecess2) addBreakRow(`ចេញលេងលើកទី ២ (${breaks.morningRecess2})`);
+        } else {
+          // ថ្នាក់មធ្យម៖ ចេញលេង ១ ដងពេលព្រឹក (ក្រោយម៉ោងទី ២)
+          if (idx === 1 && breaks.morningRecess) addBreakRow(`ចេញលេងពេលព្រឹក (${breaks.morningRecess})`);
         }
       });
 
       // សម្រាកអាហារថ្ងៃត្រង់
-      const lunchRow = document.createElement('tr');
-      lunchRow.className = "bg-slate-200/80 text-slate-700 text-[11px] font-bold border-y border-slate-300";
-      lunchRow.innerHTML = `<td colspan="6" class="py-1.5 text-center"><i class="fa-solid fa-utensils text-slate-500 mr-1"></i> សម្រាកអាហារថ្ងៃត្រង់ (${breaks.lunchBreak || '11:00 - 13:00'})</td>`;
-      tbody.appendChild(lunchRow);
+      addBreakRow(`សម្រាកអាហារថ្ងៃត្រង់ (${breaks.lunchBreak || '11:00 - 13:00'})`, true);
 
       // ក្បាលវេនពេលរសៀល
       const afternoonHeader = document.createElement('tr');
@@ -1104,12 +1184,13 @@
 
       currentSlots.afternoon.forEach((slot, idx) => {
         appendClassSlotRow(tbody, cName, slot, cRecords);
-        // បង្ហាញម៉ោងចេញលេងពេលរសៀល បន្ទាប់ពីម៉ោងទី ២ (រសៀល)
-        if (idx === 1 && breaks.afternoonRecess) {
-          const recessRow = document.createElement('tr');
-          recessRow.className = "bg-emerald-50/80 text-emerald-700 text-[11px] font-semibold border-y border-emerald-200";
-          recessRow.innerHTML = `<td colspan="6" class="py-1 text-center"><i class="fa-solid fa-bell text-emerald-500 mr-1"></i> ចេញលេងពេលរសៀល (${breaks.afternoonRecess})</td>`;
-          tbody.appendChild(recessRow);
+        if (isPrimary) {
+          // ថ្នាក់បឋម៖ ចេញលេង ២ ដងពេលរសៀល (ក្រោយម៉ោងទី ១ និង ក្រោយម៉ោងទី ២)
+          if (idx === 0 && breaks.afternoonRecess1) addBreakRow(`ចេញលេងលើកទី ៣ (${breaks.afternoonRecess1})`);
+          if (idx === 1 && breaks.afternoonRecess2) addBreakRow(`ចេញលេងលើកទី ៤ (${breaks.afternoonRecess2})`);
+        } else {
+          // ថ្នាក់មធ្យម៖ ចេញលេង ១ ដងពេលរសៀល (ក្រោយម៉ោងទី ២)
+          if (idx === 1 && breaks.afternoonRecess) addBreakRow(`ចេញលេងពេលរសៀល (${breaks.afternoonRecess})`);
         }
       });
     }
@@ -1255,9 +1336,6 @@
       renderTeacherTimetable();
     }
 
-    // ==========================================
-    // កាលវិភាគគ្រូ (បង្ហាញទាំងបឋម និងមធ្យម ប្រសិនបើបង្រៀនទាំងពីរ)
-    // ==========================================
     function renderTeacherTimetable() {
       const select = document.getElementById('select-teacher');
       if (!select || !select.value) {
@@ -1294,7 +1372,6 @@
       const teachesPrimary = uniqueClasses.some(c => getGradeGroupFromClass(c) === '1-6');
       const teachesSecondary = uniqueClasses.some(c => getGradeGroupFromClass(c) !== '1-6');
 
-      // ប្រមូលម៉ោងទាំងអស់ដែលពាក់ព័ន្ធនឹងគ្រូនេះ (បើបង្រៀនទាំងបឋម និងមធ្យម នឹងបង្ហាញទាំងពីរ)
       let morningSlots = [];
       let afternoonSlots = [];
 
@@ -1385,7 +1462,7 @@
     }
 
     // ==========================================
-    // ៤. MODAL កែសម្រួលម៉ោងសិក្សា (រួមទាំងម៉ោងចេញលេង)
+    // ៤. MODAL កែសម្រួលម៉ោងសិក្សា (បឋមចេញលេង ៤ដង • មធ្យមចេញលេង ២ដង)
     // ==========================================
     function openTimeSettingModal() {
       if (!isAdmin) {
@@ -1402,8 +1479,9 @@
 
     function loadLevelTimeInputs() {
       const level = document.getElementById('time-setting-level-select').value;
-      const targetConfig = level === 'PRIMARY' ? timeConfig.primary : timeConfig.secondary;
-      const breaks = targetConfig.breaks || (level === 'PRIMARY' ? DEFAULT_PRIMARY_BREAKS : DEFAULT_SECONDARY_BREAKS);
+      const isPrimary = level === 'PRIMARY';
+      const targetConfig = isPrimary ? timeConfig.primary : timeConfig.secondary;
+      const breaks = targetConfig.breaks || (isPrimary ? DEFAULT_PRIMARY_BREAKS : DEFAULT_SECONDARY_BREAKS);
 
       const morningContainer = document.getElementById('morning-time-inputs');
       const breakContainer = document.getElementById('break-time-inputs');
@@ -1416,31 +1494,56 @@
       targetConfig.morning.forEach((slot, idx) => {
         morningContainer.innerHTML += `
           <div class="flex items-center gap-2 text-xs">
-            <span class="w-32 font-bold text-slate-700">${slot.label}:</span>
+            <span class="w-36 font-bold text-slate-700">${slot.label}:</span>
             <input type="text" id="m_slot_${idx}" value="${slot.time}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-indigo-700 bg-white">
           </div>
         `;
       });
 
-      breakContainer.innerHTML = `
-        <div class="flex items-center gap-2 text-xs">
-          <span class="w-32 font-bold text-emerald-700">ចេញលេងព្រឹក:</span>
-          <input type="text" id="b_morning_recess" value="${breaks.morningRecess || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-emerald-700 bg-white">
-        </div>
-        <div class="flex items-center gap-2 text-xs">
-          <span class="w-32 font-bold text-slate-700">សម្រាកថ្ងៃត្រង់:</span>
-          <input type="text" id="b_lunch" value="${breaks.lunchBreak || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 bg-white">
-        </div>
-        <div class="flex items-center gap-2 text-xs">
-          <span class="w-32 font-bold text-emerald-700">ចេញលេងរសៀល:</span>
-          <input type="text" id="b_afternoon_recess" value="${breaks.afternoonRecess || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-emerald-700 bg-white">
-        </div>
-      `;
+      if (isPrimary) {
+        breakContainer.innerHTML = `
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-36 font-bold text-emerald-700">ចេញលេងទី ១ (ព្រឹក):</span>
+            <input type="text" id="b_morning_recess1" value="${breaks.morningRecess1 || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-emerald-700 bg-white">
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-36 font-bold text-emerald-700">ចេញលេងទី ២ (ព្រឹក):</span>
+            <input type="text" id="b_morning_recess2" value="${breaks.morningRecess2 || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-emerald-700 bg-white">
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-36 font-bold text-slate-700">សម្រាកថ្ងៃត្រង់:</span>
+            <input type="text" id="b_lunch" value="${breaks.lunchBreak || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 bg-white">
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-36 font-bold text-emerald-700">ចេញលេងទី ៣ (រសៀល):</span>
+            <input type="text" id="b_afternoon_recess1" value="${breaks.afternoonRecess1 || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-emerald-700 bg-white">
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-36 font-bold text-emerald-700">ចេញលេងទី ៤ (រសៀល):</span>
+            <input type="text" id="b_afternoon_recess2" value="${breaks.afternoonRecess2 || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-emerald-700 bg-white">
+          </div>
+        `;
+      } else {
+        breakContainer.innerHTML = `
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-36 font-bold text-emerald-700">ចេញលេងព្រឹក:</span>
+            <input type="text" id="b_morning_recess" value="${breaks.morningRecess || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-emerald-700 bg-white">
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-36 font-bold text-slate-700">សម្រាកថ្ងៃត្រង់:</span>
+            <input type="text" id="b_lunch" value="${breaks.lunchBreak || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 bg-white">
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-36 font-bold text-emerald-700">ចេញលេងរសៀល:</span>
+            <input type="text" id="b_afternoon_recess" value="${breaks.afternoonRecess || ''}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-emerald-700 bg-white">
+          </div>
+        `;
+      }
 
       targetConfig.afternoon.forEach((slot, idx) => {
         afternoonContainer.innerHTML += `
           <div class="flex items-center gap-2 text-xs">
-            <span class="w-32 font-bold text-slate-700">${slot.label}:</span>
+            <span class="w-36 font-bold text-slate-700">${slot.label}:</span>
             <input type="text" id="a_slot_${idx}" value="${slot.time}" class="flex-1 p-2 border border-slate-300 rounded-lg text-xs font-bold text-indigo-700 bg-white">
           </div>
         `;
@@ -1449,9 +1552,9 @@
 
     async function saveCustomTimeSlots() {
       const level = document.getElementById('time-setting-level-select').value;
-      const targetConfig = level === 'PRIMARY' ? timeConfig.primary : timeConfig.secondary;
+      const isPrimary = level === 'PRIMARY';
+      const targetConfig = isPrimary ? timeConfig.primary : timeConfig.secondary;
 
-      // រក្សាទុក Map រវាងម៉ោងចាស់ និងម៉ោងថ្មី ដើម្បីកុំឱ្យបាត់ទិន្នន័យកាលវិភាគដែលបានបញ្ចូលរួច
       const timeMap = {};
 
       targetConfig.morning.forEach((slot, idx) => {
@@ -1472,16 +1575,26 @@
         }
       });
 
-      targetConfig.breaks = {
-        morningRecess: document.getElementById('b_morning_recess').value.trim(),
-        lunchBreak: document.getElementById('b_lunch').value.trim(),
-        afternoonRecess: document.getElementById('b_afternoon_recess').value.trim()
-      };
+      if (isPrimary) {
+        targetConfig.breaks = {
+          morningRecess1: document.getElementById('b_morning_recess1').value.trim(),
+          morningRecess2: document.getElementById('b_morning_recess2').value.trim(),
+          lunchBreak: document.getElementById('b_lunch').value.trim(),
+          afternoonRecess1: document.getElementById('b_afternoon_recess1').value.trim(),
+          afternoonRecess2: document.getElementById('b_afternoon_recess2').value.trim()
+        };
+      } else {
+        targetConfig.breaks = {
+          morningRecess: document.getElementById('b_morning_recess').value.trim(),
+          lunchBreak: document.getElementById('b_lunch').value.trim(),
+          afternoonRecess: document.getElementById('b_afternoon_recess').value.trim()
+        };
+      }
 
       // អាប់ដេតម៉ោងនៅក្នុង Records ដែលពាក់ព័ន្ធនឹងកម្រិតនេះ
       (appData.records || []).forEach(r => {
         const isPrimaryClass = getGradeGroupFromClass(r.class) === '1-6';
-        if ((level === 'PRIMARY' && isPrimaryClass) || (level === 'SECONDARY' && !isPrimaryClass)) {
+        if ((isPrimary && isPrimaryClass) || (!isPrimary && !isPrimaryClass)) {
           const cleaned = cleanTimeStr(r.time);
           if (timeMap[cleaned]) {
             r.time = timeMap[cleaned];
@@ -1732,7 +1845,6 @@
       const newTeacher = (document.getElementById('modal-teacher').value || '').trim();
       const newClass = document.getElementById('modal-class-select').value;
 
-      // ប្រសិនបើប្តូរថ្នាក់ ត្រូវលុបទិន្នន័យចាស់ដែលជាន់គ្នាក្នុងថ្នាក់ថ្មីជាមុនសិន
       if (selectedEditingSlot.class !== newClass) {
         appData.records = appData.records.filter(r => 
           !(r.id !== selectedEditingSlot.id && r.class === newClass && r.day === selectedEditingSlot.day && cleanTimeStr(r.time) === cleanTimeStr(selectedEditingSlot.time))
@@ -1944,7 +2056,6 @@
       delete teacherSubjectsMap[tName];
       delete teacherGradesMap[tName];
 
-      // សម្អាតឈ្មោះគ្រូចេញពីកាលវិភាគថ្នាក់រៀនផងដែរ
       (appData.records || []).forEach(r => {
         if ((r.teacher || '').trim() === tName) {
           r.teacher = 'មិនទាន់មានគ្រូ';
@@ -2152,7 +2263,6 @@
 
             if (!jsonSheet || jsonSheet.length === 0) return;
 
-            // ១. ពិនិត្យមើលថាជាទម្រង់ Sample Excel (តារាងបញ្ឈរ៖ class, day, time, subject_kh, teacher)
             const firstRow = jsonSheet[0].map(c => String(c).trim().toLowerCase());
             if (firstRow.includes('class') && firstRow.includes('day') && firstRow.includes('time')) {
               for (let i = 1; i < jsonSheet.length; i++) {
@@ -2182,7 +2292,6 @@
               return;
             }
 
-            // ២. អានតាមទម្រង់ Grid (Sheet នីមួយៗជាឈ្មោះថ្នាក់)
             classesFound.add(trimmedSheet);
             let dayCols = { 1: 'ចន្ទ', 2: 'អង្គារ', 3: 'ពុធ', 4: 'ព្រហស្បតិ៍', 5: 'សុក្រ' };
 
