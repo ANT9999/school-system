@@ -672,23 +672,23 @@
     // ថ្នាក់បឋម (១-៦) មានម៉ោងចេញលេង ៤ ដង (ព្រឹក ២ដង និង រសៀល ២ដង)
     const DEFAULT_PRIMARY_MORNING = [
       { num: "១", time: "07:00 - 07:45", label: "ម៉ោងទី ១ (ព្រឹក)" },
-      { num: "២", time: "08:00 - 08:45", label: "ម៉ោងទី ២ (ព្រឹក)" },
+      { num: "២", time: "07:45 - 08:30", label: "ម៉ោងទី ២ (ព្រឹក)" },
       { num: "៣", time: "09:00 - 09:45", label: "ម៉ោងទី ៣ (ព្រឹក)" },
     ];
     const DEFAULT_PRIMARY_AFTERNOON = [
-      { num: "១", time: "13:00 - 13:45", label: "ម៉ោងទី ១ (រសៀល)" },
-      { num: "២", time: "14:00 - 14:45", label: "ម៉ោងទី ២ (រសៀល)" },
-      { num: "៣", time: "15:00 - 15:45", label: "ម៉ោងទី ៣ (រសៀល)" },
+      { num: "១", time: "01:30 - 02:15", label: "ម៉ោងទី ១ (រសៀល)" },
+      { num: "២", time: "02:15 - 03:00", label: "ម៉ោងទី ២ (រសៀល)" },
+      { num: "៣", time: "03:15 - 04:00", label: "ម៉ោងទី ៣ (រសៀល)" },
     ];
     const DEFAULT_PRIMARY_BREAKS = {
-      morningRecess1: "07:45 - 08:00",
-      morningRecess2: "08:45 - 09:00",
-      lunchBreak: "11:00 - 13:00",
-      afternoonRecess1: "13:45 - 14:00",
-      afternoonRecess2: "14:45 - 15:00"
+      morningRecess1: "ចេញលេងទី ១ (ព្រឹក)",
+      morningRecess2: "ចេញលេងទី ២ (ព្រឹក)",
+      lunchBreak: "11:00 - 01:30",
+      afternoonRecess1: "ចេញលេងទី ៣ (រសៀល)",
+      afternoonRecess2: "ចេញលេងទី ៤ (រសៀល)"
     };
 
-    // តារាងបម្លែងម៉ោងចាស់ទៅម៉ោងថ្មី ដើម្បីការពារកុំឱ្យបាត់ទិន្នន័យចាស់ក្នុង Firebase
+    // តារាងបម្លែងម៉ោងចាស់ទៅម៉ោងថ្មី ដើម្បីការពារកុំឱ្យបាត់ទិន្នន័យកាលវិភាគសិស្ស និងគ្រូចាស់ក្នុង Firebase
     const LEGACY_SECONDARY_TIME_MAP = {
       "8:20-9:10": "08:20 - 09:05",
       "9:30-10:20": "09:20 - 10:10",
@@ -701,16 +701,6 @@
       "15:30-16:30": "14:50 - 15:40",
       "4:30-5:30": "15:40 - 16:30",
       "16:30-17:30": "15:40 - 16:30"
-    };
-
-    const LEGACY_PRIMARY_TIME_MAP = {
-      "7:45-8:30": "08:00 - 08:45",
-      "1:30-2:15": "13:00 - 13:45",
-      "13:30-14:15": "13:00 - 13:45",
-      "2:15-3:00": "14:00 - 14:45",
-      "14:15-15:00": "14:00 - 14:45",
-      "3:15-4:00": "15:00 - 15:45",
-      "15:15-16:00": "15:00 - 15:45"
     };
 
     const DAYS = ["ចន្ទ", "អង្គារ", "ពុធ", "ព្រហស្បតិ៍", "សុក្រ"];
@@ -781,7 +771,20 @@
 
     function cleanTimeStr(str) {
       if (!str) return '';
-      return String(str).replace(/\s+/g, '').replace(/^0(\d):/, '$1:').replace(/-0(\d):/, '-$1:');
+      return String(str)
+        .replace(/\s+/g, '')
+        .replace(/^0(\d):/, '$1:')
+        .replace(/-0(\d):/, '-$1:')
+        .replace(/^13:/, '1:')
+        .replace(/^14:/, '2:')
+        .replace(/^15:/, '3:')
+        .replace(/^16:/, '4:')
+        .replace(/^17:/, '5:')
+        .replace(/-13:/, '-1:')
+        .replace(/-14:/, '-2:')
+        .replace(/-15:/, '-3:')
+        .replace(/-16:/, '-4:')
+        .replace(/-17:/, '-5:');
     }
 
     function extractGradeNum(className) {
@@ -837,14 +840,11 @@
     function migrateLegacyTimesIfNeeded() {
       let changed = false;
 
-      // ១. បម្លែងម៉ោងក្នុង Records ចាស់
+      // ១. បម្លែងម៉ោងក្នុង Records ចាស់របស់ថ្នាក់មធ្យម ទៅម៉ោងថ្មី (រក្សាទុកម៉ោងថ្នាក់បឋមដើមដដែល)
       (appData.records || []).forEach(r => {
         const cleaned = cleanTimeStr(r.time);
         const isPrimary = getGradeGroupFromClass(r.class) === '1-6';
-        if (isPrimary && LEGACY_PRIMARY_TIME_MAP[cleaned]) {
-          r.time = LEGACY_PRIMARY_TIME_MAP[cleaned];
-          changed = true;
-        } else if (!isPrimary && LEGACY_SECONDARY_TIME_MAP[cleaned]) {
+        if (!isPrimary && LEGACY_SECONDARY_TIME_MAP[cleaned]) {
           r.time = LEGACY_SECONDARY_TIME_MAP[cleaned];
           changed = true;
         }
@@ -859,8 +859,6 @@
       }
 
       if (timeConfig.primary && (!timeConfig.primary.breaks || !timeConfig.primary.breaks.morningRecess1)) {
-        timeConfig.primary.morning = JSON.parse(JSON.stringify(DEFAULT_PRIMARY_MORNING));
-        timeConfig.primary.afternoon = JSON.parse(JSON.stringify(DEFAULT_PRIMARY_AFTERNOON));
         timeConfig.primary.breaks = { ...DEFAULT_PRIMARY_BREAKS };
         changed = true;
       }
@@ -1336,6 +1334,9 @@
       renderTeacherTimetable();
     }
 
+    // ==========================================
+    // កាលវិភាគគ្រូ (បង្ហាញម៉ោងទាំងអស់របស់គ្រូ មិនឱ្យបាត់មួយម៉ោងឡើយ)
+    // ==========================================
     function renderTeacherTimetable() {
       const select = document.getElementById('select-teacher');
       if (!select || !select.value) {
@@ -1391,6 +1392,13 @@
         morningSlots = [...timeConfig.secondary.morning];
         afternoonSlots = [...timeConfig.secondary.afternoon];
       }
+
+      // ពិនិត្យមើលក្រែងលោមានម៉ោងផ្សេងទៀតក្នុង tRecords ដែលមិនទាន់មានក្នុង slots ខាងលើ ដើម្បីកុំឱ្យបាត់
+      const knownCleanTimes = new Set([...morningSlots, ...afternoonSlots].map(s => cleanTimeStr(s.time)));
+      const extraTimes = Array.from(new Set(tRecords.map(r => r.time))).filter(t => !knownCleanTimes.has(cleanTimeStr(t)));
+      extraTimes.forEach(et => {
+        afternoonSlots.push({ num: "*", time: et, label: "ម៉ោងផ្សេងទៀត" });
+      });
 
       const renderShiftSection = (titleHtml, headerClass, slotsArray) => {
         const headRow = document.createElement('tr');
