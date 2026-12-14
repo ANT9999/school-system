@@ -54,6 +54,17 @@
           <span id="admin-status-text">Admin Login</span>
         </button>
 
+        <!-- ប៊ូតុងត្រលប់ក្រោយ (Undo) និងទៅមុខ (Redo) -->
+        <div id="undo-redo-group" class="hidden flex items-center gap-1 bg-indigo-950/60 p-1 rounded-lg border border-indigo-700">
+          <button id="btn-undo" onclick="undoAction()" disabled class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-slate-950 text-xs font-bold rounded transition flex items-center gap-1 shadow-xs" title="ត្រលប់ក្រោយ (Ctrl+Z)">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span id="undo-text">ត្រលប់ក្រោយ</span>
+          </button>
+          <button id="btn-redo" onclick="redoAction()" disabled class="px-2 py-1 bg-slate-200 hover:bg-white disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-slate-900 text-xs font-bold rounded transition flex items-center gap-1 shadow-xs" title="ទៅមុខវិញ (Ctrl+Y)">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+        </div>
+
         <!-- ប៊ូតុងកែម៉ោងសិក្សា -->
         <button id="btn-time-setting" onclick="openTimeSettingModal()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow">
           <i class="fa-solid fa-clock"></i> កែសម្រួលម៉ោង
@@ -590,10 +601,117 @@
     const TIMETABLE_DOC = db.collection("school_data").doc("timetable_master");
 
     // ==========================================
-    // ២. ប្រព័ន្ធគ្រប់គ្រងសិទ្ធិ ADMIN (PIN)
+    // ២. ប្រព័ន្ធគ្រប់គ្រងសិទ្ធិ ADMIN (PIN) & UNDO/REDO
     // ==========================================
     const ADMIN_PIN = "1234";
     let isAdmin = false;
+
+    // ប្រព័ន្ធរក្សាទុកប្រវត្តិ (History Stack) សម្រាប់ Undo / Redo
+    const MAX_HISTORY = 30;
+    let undoStack = [];
+    let redoStack = [];
+
+    function createStateSnapshot() {
+      return JSON.stringify({
+        appData: appData,
+        timeConfig: timeConfig,
+        teacherSubjectsMap: teacherSubjectsMap,
+        teacherGradesMap: teacherGradesMap
+      });
+    }
+
+    function pushHistoryState() {
+      undoStack.push(createStateSnapshot());
+      if (undoStack.length > MAX_HISTORY) {
+        undoStack.shift();
+      }
+      redoStack = []; // លុប Redo ចោលពេលមានការកែប្រែថ្មី
+      updateUndoRedoUI();
+    }
+
+    function updateUndoRedoUI() {
+      const group = document.getElementById('undo-redo-group');
+      const btnUndo = document.getElementById('btn-undo');
+      const btnRedo = document.getElementById('btn-redo');
+      const undoText = document.getElementById('undo-text');
+
+      if (!group || !btnUndo || !btnRedo) return;
+
+      if (isAdmin) {
+        group.classList.remove('hidden');
+      } else {
+        group.classList.add('hidden');
+      }
+
+      btnUndo.disabled = undoStack.length === 0;
+      btnRedo.disabled = redoStack.length === 0;
+      undoText.innerText = undoStack.length > 0 ? `ត្រលប់ក្រោយ (${undoStack.length})` : "ត្រលប់ក្រោយ";
+    }
+
+    async function undoAction() {
+      if (!isAdmin) {
+        showToast("មានតែ Admin ទើបអាចត្រលប់ក្រោយបាន!", true);
+        return;
+      }
+      if (undoStack.length === 0) {
+        showToast("មិនមានទិន្នន័យសម្រាប់ត្រលប់ក្រោយទេ!", true);
+        return;
+      }
+
+      // រក្សាទុកស្ថានភាពបច្ចុប្បន្នចូល redoStack មុនពេលត្រលប់ក្រោយ
+      redoStack.push(createStateSnapshot());
+
+      const previousSnapshot = JSON.parse(undoStack.pop());
+      appData = previousSnapshot.appData;
+      timeConfig = previousSnapshot.timeConfig;
+      teacherSubjectsMap = previousSnapshot.teacherSubjectsMap;
+      teacherGradesMap = previousSnapshot.teacherGradesMap;
+
+      updateUndoRedoUI();
+      refreshAllUI();
+      await saveAllToFirestore();
+      showToast("បានត្រលប់ក្រោយ (Undo) ១ ជំហានរួចរាល់!");
+    }
+
+    async function redoAction() {
+      if (!isAdmin || redoStack.length === 0) return;
+
+      undoStack.push(createStateSnapshot());
+
+      const nextSnapshot = JSON.parse(redoStack.pop());
+      appData = nextSnapshot.appData;
+      timeConfig = nextSnapshot.timeConfig;
+      teacherSubjectsMap = nextSnapshot.teacherSubjectsMap;
+      teacherGradesMap = nextSnapshot.teacherGradesMap;
+
+      updateUndoRedoUI();
+      refreshAllUI();
+      await saveAllToFirestore();
+      showToast("បានទៅមុខវិញ (Redo) ១ ជំហានរួចរាល់!");
+    }
+
+    // គ្រាប់ចុចផ្លូវកាត់ Ctrl + Z និង Ctrl + Y
+    document.addEventListener('keydown', function(e) {
+      if (!isAdmin) return;
+      // មិនដំណើរការពេលកំពុងវាយអក្សរក្នុង input ឬ modal បើក
+      const isModalOpen = !document.getElementById('editModal').classList.contains('hidden') ||
+                          !document.getElementById('teacherModal').classList.contains('hidden') ||
+                          !document.getElementById('addClassModal').classList.contains('hidden') ||
+                          !document.getElementById('timeSettingModal').classList.contains('hidden');
+      if (isModalOpen) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          redoAction();
+        } else {
+          undoAction();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redoAction();
+      }
+    });
 
     function toggleAdminMode() {
       if (isAdmin) {
@@ -645,6 +763,7 @@
         }
       });
 
+      updateUndoRedoUI();
       renderManageTeachersTable();
     }
 
@@ -669,7 +788,6 @@
       afternoonRecess: "14:35 - 14:50"
     };
 
-    // ថ្នាក់បឋម (១-៦) មានម៉ោងចេញលេង ៤ ដង (ព្រឹក ២ដង និង រសៀល ២ដង)
     const DEFAULT_PRIMARY_MORNING = [
       { num: "១", time: "07:00 - 07:45", label: "ម៉ោងទី ១ (ព្រឹក)" },
       { num: "២", time: "07:45 - 08:30", label: "ម៉ោងទី ២ (ព្រឹក)" },
@@ -688,7 +806,6 @@
       afternoonRecess2: "ចេញលេងទី ៤ (រសៀល)"
     };
 
-    // តារាងបម្លែងម៉ោងចាស់ទៅម៉ោងថ្មី ដើម្បីការពារកុំឱ្យបាត់ទិន្នន័យកាលវិភាគសិស្ស និងគ្រូចាស់ក្នុង Firebase
     const LEGACY_SECONDARY_TIME_MAP = {
       "8:20-9:10": "08:20 - 09:05",
       "9:30-10:20": "09:20 - 10:10",
@@ -834,13 +951,9 @@
       listenToFirestoreChanges();
     });
 
-    // ==========================================
-    // បម្លែងទិន្នន័យម៉ោងចាស់ឱ្យត្រូវនឹងម៉ោងថ្មី (Auto-Migrate)
-    // ==========================================
     function migrateLegacyTimesIfNeeded() {
       let changed = false;
 
-      // ១. បម្លែងម៉ោងក្នុង Records ចាស់របស់ថ្នាក់មធ្យម ទៅម៉ោងថ្មី (រក្សាទុកម៉ោងថ្នាក់បឋមដើមដដែល)
       (appData.records || []).forEach(r => {
         const cleaned = cleanTimeStr(r.time);
         const isPrimary = getGradeGroupFromClass(r.class) === '1-6';
@@ -850,7 +963,6 @@
         }
       });
 
-      // ២. អាប់ដេត timeConfig ប្រសិនបើក្នុង Firebase នៅជាម៉ោងចាស់
       if (timeConfig.secondary && timeConfig.secondary.morning[1] && cleanTimeStr(timeConfig.secondary.morning[1].time) === "8:20-9:10") {
         timeConfig.secondary.morning = JSON.parse(JSON.stringify(DEFAULT_SECONDARY_MORNING));
         timeConfig.secondary.afternoon = JSON.parse(JSON.stringify(DEFAULT_SECONDARY_AFTERNOON));
@@ -881,7 +993,6 @@
           if (data.teacherSubjectsMap) teacherSubjectsMap = data.teacherSubjectsMap;
           if (data.teacherGradesMap) teacherGradesMap = data.teacherGradesMap;
 
-          // ភ្ជាប់ទិន្នន័យចាស់មកម៉ោងថ្មីដោយស្វ័យប្រវត្តិ
           const didMigrate = migrateLegacyTimesIfNeeded();
           if (didMigrate) {
             saveAllToFirestore();
@@ -1076,6 +1187,9 @@
         return;
       }
 
+      // រក្សាទុកប្រវត្តិមុនពេលកែប្រែ
+      pushHistoryState();
+
       appData.classes.push(rawName);
       appData.classes.sort((a, b) => {
         const numA = extractGradeNum(a);
@@ -1113,6 +1227,9 @@
       const confirmMsg = `តើលោកគ្រូពិតជាចង់លុប "ថ្នាក់ ${targetClass}" ចេញពីប្រព័ន្ធមែនទេ?\n\n⚠️ ព្រមាន៖ រាល់ទិន្នន័យម៉ោងសិក្សាទាំងអស់របស់ថ្នាក់ ${targetClass} នឹងត្រូវលុបចោលទាំងស្រុង!`;
       if (!confirm(confirmMsg)) return;
 
+      // រក្សាទុកប្រវត្តិមុនពេលលុប
+      pushHistoryState();
+
       appData.classes = appData.classes.filter(c => c !== targetClass);
       appData.records = (appData.records || []).filter(r => r.class !== targetClass);
 
@@ -1130,7 +1247,7 @@
     }
 
     // ==========================================
-    // បង្ហាញកាលវិភាគតាមថ្នាក់ (បឋមចេញលេង ៤ដង • មធ្យមចេញលេង ២ដង)
+    // បង្ហាញកាលវិភាគតាមថ្នាក់
     // ==========================================
     function renderClassTimetable() {
       const cName = currentSelectedClass;
@@ -1153,7 +1270,6 @@
         tbody.appendChild(tr);
       };
 
-      // ក្បាលវេនពេលព្រឹក
       const morningHeader = document.createElement('tr');
       morningHeader.className = "bg-sky-100/80 font-bold text-sky-900 text-xs";
       morningHeader.innerHTML = `<td colspan="6" class="py-1.5 px-3 text-left"><i class="fa-solid fa-sun text-amber-500 mr-1.5"></i> វេនពេលព្រឹក (Morning)</td>`;
@@ -1162,19 +1278,15 @@
       currentSlots.morning.forEach((slot, idx) => {
         appendClassSlotRow(tbody, cName, slot, cRecords);
         if (isPrimary) {
-          // ថ្នាក់បឋម៖ ចេញលេង ២ ដងពេលព្រឹក (ក្រោយម៉ោងទី ១ និង ក្រោយម៉ោងទី ២)
           if (idx === 0 && breaks.morningRecess1) addBreakRow(`ចេញលេងលើកទី ១ (${breaks.morningRecess1})`);
           if (idx === 1 && breaks.morningRecess2) addBreakRow(`ចេញលេងលើកទី ២ (${breaks.morningRecess2})`);
         } else {
-          // ថ្នាក់មធ្យម៖ ចេញលេង ១ ដងពេលព្រឹក (ក្រោយម៉ោងទី ២)
           if (idx === 1 && breaks.morningRecess) addBreakRow(`ចេញលេងពេលព្រឹក (${breaks.morningRecess})`);
         }
       });
 
-      // សម្រាកអាហារថ្ងៃត្រង់
       addBreakRow(`សម្រាកអាហារថ្ងៃត្រង់ (${breaks.lunchBreak || '11:00 - 13:00'})`, true);
 
-      // ក្បាលវេនពេលរសៀល
       const afternoonHeader = document.createElement('tr');
       afternoonHeader.className = "bg-amber-100/80 font-bold text-amber-900 text-xs";
       afternoonHeader.innerHTML = `<td colspan="6" class="py-1.5 px-3 text-left"><i class="fa-solid fa-cloud-sun text-orange-500 mr-1.5"></i> វេនពេលរសៀល (Afternoon)</td>`;
@@ -1183,11 +1295,9 @@
       currentSlots.afternoon.forEach((slot, idx) => {
         appendClassSlotRow(tbody, cName, slot, cRecords);
         if (isPrimary) {
-          // ថ្នាក់បឋម៖ ចេញលេង ២ ដងពេលរសៀល (ក្រោយម៉ោងទី ១ និង ក្រោយម៉ោងទី ២)
           if (idx === 0 && breaks.afternoonRecess1) addBreakRow(`ចេញលេងលើកទី ៣ (${breaks.afternoonRecess1})`);
           if (idx === 1 && breaks.afternoonRecess2) addBreakRow(`ចេញលេងលើកទី ៤ (${breaks.afternoonRecess2})`);
         } else {
-          // ថ្នាក់មធ្យម៖ ចេញលេង ១ ដងពេលរសៀល (ក្រោយម៉ោងទី ២)
           if (idx === 1 && breaks.afternoonRecess) addBreakRow(`ចេញលេងពេលរសៀល (${breaks.afternoonRecess})`);
         }
       });
@@ -1335,7 +1445,7 @@
     }
 
     // ==========================================
-    // កាលវិភាគគ្រូ (បង្ហាញម៉ោងទាំងអស់របស់គ្រូ មិនឱ្យបាត់មួយម៉ោងឡើយ)
+    // កាលវិភាគគ្រូ
     // ==========================================
     function renderTeacherTimetable() {
       const select = document.getElementById('select-teacher');
@@ -1393,7 +1503,6 @@
         afternoonSlots = [...timeConfig.secondary.afternoon];
       }
 
-      // ពិនិត្យមើលក្រែងលោមានម៉ោងផ្សេងទៀតក្នុង tRecords ដែលមិនទាន់មានក្នុង slots ខាងលើ ដើម្បីកុំឱ្យបាត់
       const knownCleanTimes = new Set([...morningSlots, ...afternoonSlots].map(s => cleanTimeStr(s.time)));
       const extraTimes = Array.from(new Set(tRecords.map(r => r.time))).filter(t => !knownCleanTimes.has(cleanTimeStr(t)));
       extraTimes.forEach(et => {
@@ -1470,7 +1579,7 @@
     }
 
     // ==========================================
-    // ៤. MODAL កែសម្រួលម៉ោងសិក្សា (បឋមចេញលេង ៤ដង • មធ្យមចេញលេង ២ដង)
+    // ៤. MODAL កែសម្រួលម៉ោងសិក្សា
     // ==========================================
     function openTimeSettingModal() {
       if (!isAdmin) {
@@ -1559,6 +1668,9 @@
     }
 
     async function saveCustomTimeSlots() {
+      // រក្សាទុកប្រវត្តិមុនពេលកែម៉ោង
+      pushHistoryState();
+
       const level = document.getElementById('time-setting-level-select').value;
       const isPrimary = level === 'PRIMARY';
       const targetConfig = isPrimary ? timeConfig.primary : timeConfig.secondary;
@@ -1599,7 +1711,6 @@
         };
       }
 
-      // អាប់ដេតម៉ោងនៅក្នុង Records ដែលពាក់ព័ន្ធនឹងកម្រិតនេះ
       (appData.records || []).forEach(r => {
         const isPrimaryClass = getGradeGroupFromClass(r.class) === '1-6';
         if ((isPrimary && isPrimaryClass) || (!isPrimary && !isPrimaryClass)) {
@@ -1637,6 +1748,8 @@
     // ==========================================
     // ៥. MODAL កែសម្រួលម៉ោងបង្រៀន
     // ==========================================
+    let isNewRecordBeingEdited = false;
+
     function openEditModal(className, day, time, subject, teacher) {
       if (!isAdmin) {
         showToast("មានតែ Admin ទើបអាចកែសម្រួលបាន! សូមចុច Admin Login ខាងលើ។", true);
@@ -1645,6 +1758,7 @@
 
       let rec = (appData.records || []).find(r => r.class === className && r.day === day && cleanTimeStr(r.time) === cleanTimeStr(time));
       if (!rec) {
+        isNewRecordBeingEdited = true;
         rec = {
           id: `${className}_${day}_${time.replace(/\s+/g, '')}`,
           class: className,
@@ -1653,7 +1767,8 @@
           subject_kh: subject || 'ទំនេរ',
           teacher: teacher || 'មិនទាន់មានគ្រូ'
         };
-        appData.records.push(rec);
+      } else {
+        isNewRecordBeingEdited = false;
       }
 
       selectedEditingSlot = rec;
@@ -1801,6 +1916,7 @@
     function closeEditModal() {
       document.getElementById('editModal').classList.add('hidden');
       selectedEditingSlot = null;
+      isNewRecordBeingEdited = false;
     }
 
     function checkModalTeacherConflict() {
@@ -1847,6 +1963,13 @@
 
     async function saveEditModal() {
       if (!selectedEditingSlot) return;
+
+      // រក្សាទុកប្រវត្តិមុនពេលកែសម្រួលម៉ោង
+      pushHistoryState();
+
+      if (isNewRecordBeingEdited) {
+        appData.records.push(selectedEditingSlot);
+      }
 
       const rawSubject = document.getElementById('modal-subject-kh').value.trim();
       const newSubject = normalizeSubjectName(rawSubject);
@@ -2028,6 +2151,9 @@
         return;
       }
 
+      // រក្សាទុកប្រវត្តិមុនពេលកែព័ត៌មានគ្រូ
+      pushHistoryState();
+
       const selectedGrades = [];
       ['1-6', '7-8', '9-10', '11-12'].forEach(g => {
         if (document.getElementById(`chk-grade-${g}`).checked) selectedGrades.push(g);
@@ -2059,6 +2185,9 @@
 
     async function removeTeacherGlobally(tName) {
       if (!confirm(`តើលោកគ្រូពិតជាចង់ដកឈ្មោះគ្រូ "${tName}" ចេញពីប្រព័ន្ធមែនទេ?`)) return;
+
+      // រក្សាទុកប្រវត្តិមុនពេលលុបគ្រូ
+      pushHistoryState();
 
       appData.teachers = appData.teachers.filter(t => t !== tName);
       delete teacherSubjectsMap[tName];
@@ -2344,6 +2473,9 @@
           });
 
           if (parsedRecords.length > 0) {
+            // រក្សាទុកប្រវត្តិមុនពេល Upload ជាន់លើទិន្នន័យចាស់
+            pushHistoryState();
+
             appData.records = parsedRecords;
             appData.classes = Array.from(classesFound);
             appData.teachers = Array.from(teachersFound).filter(t => !isInvalidTeacherName(t)).sort();
