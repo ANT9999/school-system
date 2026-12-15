@@ -502,11 +502,20 @@
           <div id="modal-free-hint" class="text-[11px] mt-2"></div>
         </div>
 
+        <!-- ប្រអប់ព្រមានពេលគ្រូជាប់ម៉ោងនៅថ្នាក់ផ្សេង -->
         <div id="modal-clash-warning" class="hidden p-3 bg-rose-50 border border-rose-300 rounded-lg text-rose-700 text-xs space-y-1">
           <div class="font-bold flex items-center gap-1.5 text-rose-800">
             <i class="fa-solid fa-triangle-exclamation"></i> ព្រមាន៖ គ្រូនេះកំពុងជាប់ម៉ោងបង្រៀន!
           </div>
           <p id="modal-clash-detail" class="text-rose-600 leading-relaxed"></p>
+        </div>
+
+        <!-- ប្រអប់ព្រមានពេលម៉ោងក្នុងថ្នាក់នេះមានគ្រូផ្សេងកំពុងបង្រៀនរួចហើយ -->
+        <div id="modal-slot-occupied-warning" class="hidden p-3 bg-amber-50 border border-amber-300 rounded-lg text-amber-800 text-xs space-y-1">
+          <div class="font-bold flex items-center gap-1.5 text-amber-900">
+            <i class="fa-solid fa-circle-info"></i> ចំណាំ៖ ម៉ោងនេះមានគ្រូផ្សេងកំពុងបង្រៀនរួចហើយ!
+          </div>
+          <p id="modal-slot-occupied-detail" class="text-amber-700 leading-relaxed"></p>
         </div>
 
         <div class="flex justify-between items-center pt-3 border-t border-slate-200">
@@ -764,7 +773,7 @@
     }
 
     // ==========================================
-    // ៣. ម៉ោងសិក្សាស្តង់ដារ (មធ្យម ៧-១២ & បឋម ១-៦ ចេញលេង ៤ដង)
+    // ៣. ម៉ោងសិក្សាស្តង់ដារ
     // ==========================================
     const DEFAULT_SECONDARY_MORNING = [
       { num: "១", time: "07:30 - 08:20", label: "ម៉ោងទី ១ (ព្រឹក)" },
@@ -942,7 +951,7 @@
       return (appData.records || []).filter(r => (r.teacher || '').trim() === teacherName.trim() && r.subject_kh !== 'ទំនេរ').length;
     }
 
-    // មុខងារពិនិត្យមើលថា តើគ្រូម្នាក់កំពុងជាប់បង្រៀននៅថ្នាក់ផ្សេងក្នុងថ្ងៃ និងម៉ោងនេះឬអត់
+    // ពិនិត្យមើលថា តើគ្រូម្នាក់កំពុងជាប់បង្រៀននៅថ្នាក់ផ្សេងក្នុងថ្ងៃ និងម៉ោងនេះឬអត់
     function getTeacherConflictAtSlot(teacherName, day, time, ignoreRecordId) {
       if (!teacherName || isInvalidTeacherName(teacherName)) return null;
       return (appData.records || []).find(r => 
@@ -951,6 +960,19 @@
         cleanTimeStr(r.time) === cleanTimeStr(time) &&
         (r.teacher || '').trim() === teacherName.trim() &&
         r.subject_kh !== 'ទំនេរ'
+      );
+    }
+
+    // ពិនិត្យមើលថា តើថ្នាក់ និងម៉ោងនេះមានគ្រូផ្សេងកំពុងបង្រៀនរួចហើយឬនៅ
+    function getExistingSlotTeacherConflict(className, day, time, newTeacher, ignoreRecordId) {
+      return (appData.records || []).find(r => 
+        r.id !== ignoreRecordId &&
+        r.class === className &&
+        r.day === day &&
+        cleanTimeStr(r.time) === cleanTimeStr(time) &&
+        r.subject_kh !== 'ទំនេរ' &&
+        !isInvalidTeacherName(r.teacher) &&
+        (r.teacher || '').trim() !== (newTeacher || '').trim()
       );
     }
 
@@ -1751,7 +1773,7 @@
     }
 
     // ==========================================
-    // ៥. MODAL កែសម្រួលម៉ោងបង្រៀន (បង្ហាញគ្រូទំនេរ vs ជាប់ម៉ោងច្បាស់លាស់)
+    // ៥. MODAL កែសម្រួលម៉ោងបង្រៀន (លោតប្រាប់ពេលជាន់ម៉ោងជាមួយគ្រូផ្សេង)
     // ==========================================
     let isNewRecordBeingEdited = false;
 
@@ -1854,16 +1876,15 @@
         opt.value = t;
         if (item.conflict) {
           opt.textContent = `⛔ ${t} [ជាប់ម៉ោង៖ ថ្នាក់ ${item.conflict.class} - ${normalizeSubjectName(item.conflict.subject_kh)}]`;
-          opt.style.color = "#be123c"; // ពណ៌ក្រហម
+          opt.style.color = "#be123c";
         } else {
           opt.textContent = `${isStar ? '⭐' : '✅'} ${t} [ទំនេរ • ${hours} ម៉ោង]`;
-          opt.style.color = "#065f46"; // ពណ៌បៃតង
+          opt.style.color = "#065f46";
         }
         if (t === selectedTeacher) opt.selected = true;
         return opt;
       };
 
-      // ១. គ្រូត្រូវជំនាញ & ទំនេរ (ល្អបំផុត)
       if (eligibleFree.length > 0) {
         const grp1 = document.createElement('optgroup');
         grp1.label = `✅ គ្រូត្រូវកម្រិត «${classGrp}» & ទំនេរ (${eligibleFree.length} នាក់)`;
@@ -1871,7 +1892,6 @@
         modalTeacher.appendChild(grp1);
       }
 
-      // ២. គ្រូផ្សេងទៀតដែលទំនេរ
       if (othersFree.length > 0) {
         const grp2 = document.createElement('optgroup');
         grp2.label = `🟢 គ្រូផ្សេងទៀតដែលទំនេរ (${othersFree.length} នាក់)`;
@@ -1879,7 +1899,6 @@
         modalTeacher.appendChild(grp2);
       }
 
-      // ៣. គ្រូដែលកំពុងជាប់ម៉ោងបង្រៀននៅថ្នាក់ផ្សេង (ដាក់ខាងក្រោមគេ និងបញ្ជាក់ថ្នាក់ច្បាស់លាស់)
       const allBusy = [...eligibleBusy, ...othersBusy];
       if (allBusy.length > 0) {
         const grp3 = document.createElement('optgroup');
@@ -1936,7 +1955,7 @@
       document.getElementById('modal-subject-kh').value = 'ទំនេរ';
       document.getElementById('modal-subject-preset').value = 'ទំនេរ';
       document.getElementById('modal-teacher').value = 'ទំនេរ';
-      saveEditModal();
+      saveEditModal(true);
     }
 
     function closeEditModal() {
@@ -1948,10 +1967,29 @@
     function checkModalTeacherConflict() {
       if (!selectedEditingSlot) return;
       const targetTeacher = document.getElementById('modal-teacher').value;
+      const targetClass = document.getElementById('modal-class-select').value || selectedEditingSlot.class;
       const warnBox = document.getElementById('modal-clash-warning');
       const warnText = document.getElementById('modal-clash-detail');
+      const occupiedBox = document.getElementById('modal-slot-occupied-warning');
+      const occupiedText = document.getElementById('modal-slot-occupied-detail');
       const hintBox = document.getElementById('modal-free-hint');
 
+      // ១. ពិនិត្យមើលថាតើថ្នាក់ និងម៉ោងនេះមានគ្រូផ្សេងកំពុងបង្រៀនរួចហើយឬអត់
+      let existingOtherTeacher = null;
+      if (!isNewRecordBeingEdited && selectedEditingSlot.class === targetClass && !isInvalidTeacherName(selectedEditingSlot.teacher) && selectedEditingSlot.teacher !== targetTeacher && !isInvalidTeacherName(targetTeacher)) {
+        existingOtherTeacher = selectedEditingSlot;
+      } else {
+        existingOtherTeacher = getExistingSlotTeacherConflict(targetClass, selectedEditingSlot.day, selectedEditingSlot.time, targetTeacher, selectedEditingSlot.id);
+      }
+
+      if (existingOtherTeacher && !isInvalidTeacherName(targetTeacher)) {
+        occupiedBox.classList.remove('hidden');
+        occupiedText.innerHTML = `ថ្នាក់ <strong>${targetClass}</strong> នៅថ្ងៃ <strong>${selectedEditingSlot.day}</strong> ម៉ោង <strong>${selectedEditingSlot.time}</strong> មានលោកគ្រូ/អ្នកគ្រូ <strong>${existingOtherTeacher.teacher}</strong> (មុខវិជ្ជា៖ ${normalizeSubjectName(existingOtherTeacher.subject_kh)}) កំពុងបង្រៀនរួចហើយ។`;
+      } else {
+        occupiedBox.classList.add('hidden');
+      }
+
+      // ២. ពិនិត្យមើលថាតើគ្រូដែលទើបរើស កំពុងជាប់បង្រៀននៅថ្នាក់ផ្សេងឬអត់
       if (!targetTeacher || targetTeacher === 'មិនទាន់មានគ្រូ' || targetTeacher === 'ទំនេរ') {
         warnBox.classList.add('hidden');
         if (hintBox) hintBox.innerHTML = '';
@@ -1976,25 +2014,55 @@
 
       if (conflict) {
         warnBox.classList.remove('hidden');
-        warnText.innerHTML = `លោកគ្រូ/អ្នកគ្រូ <strong>${targetTeacher}</strong> មានម៉ោងបង្រៀនមុខវិជ្ជា <strong>${normalizeSubjectName(conflict.subject_kh)}</strong> នៅ <strong>ថ្នាក់ ${conflict.class}</strong> រួចហើយ! ប្រសិនបើលោកគ្រូរក្សាទុក វានឹងបង្កជាការជាន់ម៉ោងគ្នា។`;
+        warnText.innerHTML = `លោកគ្រូ/អ្នកគ្រូ <strong>${targetTeacher}</strong> មានម៉ោងបង្រៀនមុខវិជ្ជា <strong>${normalizeSubjectName(conflict.subject_kh)}</strong> នៅ <strong>ថ្នាក់ ${conflict.class}</strong> រួចហើយ!`;
       } else {
         warnBox.classList.add('hidden');
       }
     }
 
-    async function saveEditModal() {
+    async function saveEditModal(skipConfirm = false) {
       if (!selectedEditingSlot) return;
+
+      const rawSubject = document.getElementById('modal-subject-kh').value.trim();
+      const newSubject = normalizeSubjectName(rawSubject);
+      const newTeacher = (document.getElementById('modal-teacher').value || '').trim();
+      const newClass = document.getElementById('modal-class-select').value;
+
+      if (!skipConfirm && newSubject !== 'ទំនេរ' && !isInvalidTeacherName(newTeacher)) {
+        let warningMessages = [];
+
+        // ១. ពិនិត្យមើលថា តើថ្នាក់ និងម៉ោងនេះមានគ្រូផ្សេងដាក់រួចហើយឬនៅ
+        let existingSlotRec = null;
+        if (!isNewRecordBeingEdited && selectedEditingSlot.class === newClass && !isInvalidTeacherName(selectedEditingSlot.teacher) && selectedEditingSlot.teacher !== newTeacher) {
+          existingSlotRec = selectedEditingSlot;
+        } else {
+          existingSlotRec = getExistingSlotTeacherConflict(newClass, selectedEditingSlot.day, selectedEditingSlot.time, newTeacher, selectedEditingSlot.id);
+        }
+
+        if (existingSlotRec) {
+          warningMessages.push(`• ម៉ោងនេះនៅ «ថ្នាក់ ${newClass}» មានលោកគ្រូ/អ្នកគ្រូ "${existingSlotRec.teacher}" (មុខវិជ្ជា៖ ${normalizeSubjectName(existingSlotRec.subject_kh)}) កំពុងបង្រៀនរួចហើយ!`);
+        }
+
+        // ២. ពិនិត្យមើលថា តើគ្រូដែលទើបរើសកំពុងជាប់បង្រៀននៅថ្នាក់ផ្សេងក្នុងម៉ោងនេះឬអត់
+        const teacherOtherClassConflict = getTeacherConflictAtSlot(newTeacher, selectedEditingSlot.day, selectedEditingSlot.time, selectedEditingSlot.id);
+        if (teacherOtherClassConflict) {
+          warningMessages.push(`• លោកគ្រូ/អ្នកគ្រូ "${newTeacher}" កំពុងជាប់បង្រៀននៅ «ថ្នាក់ ${teacherOtherClassConflict.class}» (មុខវិជ្ជា៖ ${normalizeSubjectName(teacherOtherClassConflict.subject_kh)}) ក្នុងម៉ោងនេះដែរ!`);
+        }
+
+        // លោតផ្ទាំងព្រមានសួរបញ្ជាក់ ប្រសិនបើមានការជាន់ម៉ោងគ្នា
+        if (warningMessages.length > 0) {
+          const alertText = `⚠️ ព្រមាន៖ រកឃើញការជាន់ម៉ោងបង្រៀន!\n\n${warningMessages.join('\n\n')}\n\nតើលោកគ្រូពិតជាចង់ដាក់ជំនួស ឬរក្សាទុកបន្តមែនទេ?`;
+          if (!confirm(alertText)) {
+            return; // បញ្ឈប់ការរក្សាទុក ប្រសិនបើលោកគ្រូចុច Cancel
+          }
+        }
+      }
 
       pushHistoryState();
 
       if (isNewRecordBeingEdited) {
         appData.records.push(selectedEditingSlot);
       }
-
-      const rawSubject = document.getElementById('modal-subject-kh').value.trim();
-      const newSubject = normalizeSubjectName(rawSubject);
-      const newTeacher = (document.getElementById('modal-teacher').value || '').trim();
-      const newClass = document.getElementById('modal-class-select').value;
 
       if (selectedEditingSlot.class !== newClass) {
         appData.records = appData.records.filter(r => 
